@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Success 6 Vocabulary Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0288d1; /* Xanh dương đậm chủ đạo của sách lớp 6 */
+            --secondary: #ffb300; /* Vàng cam */
+            --bg: #e1f5fe;
+            --text: #37474f;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Nunito', sans-serif; background: var(--bg); margin: 0; padding-bottom: 60px; color: var(--text); }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), #4fc3f7);
+            color: white; padding: 15px; text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        h1 { margin: 0; font-size: 22px; font-weight: 800; }
+        p { margin: 5px 0 0; opacity: 0.9; font-size: 14px; }
+
+        /* CONTROLS */
+        .controls {
+            padding: 15px; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
+            position: sticky; top: 0; z-index: 100; text-align: center; border-bottom: 2px solid #b3e5fc;
+        }
+        select {
+            padding: 10px 20px; font-size: 16px; border-radius: 25px; border: 2px solid var(--primary);
+            font-weight: bold; width: 100%; max-width: 400px; color: var(--text); outline: none;
+        }
+
+        /* TABS */
+        .tabs { display: flex; justify-content: center; gap: 15px; margin: 20px 0; }
+        .tab-btn {
+            padding: 10px 30px; border: none; background: white; border-radius: 25px;
+            font-weight: 700; cursor: pointer; transition: 0.3s; color: #555;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+        }
+        .tab-btn.active { background: var(--secondary); color: var(--text); transform: translateY(-2px); }
+
+        /* FLASHCARD */
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 15px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .card {
+            background: transparent; height: 240px; perspective: 1000px; cursor: pointer;
+        }
+        .card-inner {
+            position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s;
+            transform-style: preserve-3d; border-radius: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .card.flipped .card-inner { transform: rotateY(180deg); }
+        
+        .front, .back {
+            position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border-radius: 12px; padding: 10px;
+        }
+        .front { background: white; color: var(--text); }
+        .back { background: var(--primary); color: white; transform: rotateY(180deg); padding: 15px; }
+
+        .word { font-size: 20px; font-weight: 800; color: var(--primary); margin-bottom: 5px; }
+        .ipa { font-size: 14px; color: #777; font-family: 'Arial', sans-serif; margin-bottom: 5px; font-style: italic; }
+        .type { font-size: 12px; background: #eee; padding: 3px 8px; border-radius: 4px; color: #555; font-weight: bold; margin-bottom: 8px; }
+        .meaning { font-size: 17px; font-weight: 700; line-height: 1.4; }
+
+        /* AUDIO BTN */
+        .speak-btn {
+            background: #fff; border: 2px solid #eee; border-radius: 50%;
+            width: 40px; height: 40px; cursor: pointer; font-size: 20px;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.2s; color: var(--primary); margin-top: 5px; z-index: 10;
+        }
+        .speak-btn:hover { background: #e1f5fe; border-color: var(--primary); transform: scale(1.1); }
+        .speak-btn:active { transform: scale(0.9); }
+
+        /* QUIZ */
+        .quiz-box { 
+            background: white; padding: 30px; border-radius: 15px; text-align: center; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto; 
+        }
+        .q-header { display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 20px; }
+        .q-word { font-size: 28px; font-weight: 800; color: var(--primary); }
+        .options { display: grid; gap: 12px; }
+        .opt { 
+            padding: 15px; border: 2px solid #eee; background: #fafafa; border-radius: 10px; 
+            cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 16px;
+        }
+        .opt:hover { border-color: var(--primary); background: #e1f5fe; }
+        .opt.correct { background: #c8e6c9; border-color: #388e3c; color: #1b5e20; }
+        .opt.wrong { background: #ffcdd2; border-color: #d32f2f; color: #b71c1c; opacity: 0.7; }
+        .score-board { font-size: 18px; font-weight: 800; color: #f9a825; margin-bottom: 15px; }
+        .next-btn { 
+            margin-top: 20px; padding: 12px 30px; background: var(--primary); color: white; 
+            border: none; border-radius: 25px; cursor: pointer; display: none; font-size: 16px; font-weight: bold;
+        }
+
+        .hidden { display: none; }
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: 1fr 1fr; }
+            .card { height: 220px; }
+            .word { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📘 Global Success 6 (Audio)</h1>
+    <p>Full Glossary Units 1 - 12</p>
+</header>
+
+<div class="controls">
+    <select id="unitSelect" onchange="loadUnit()">
+        </select>
+</div>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchMode('learn')">📖 Học Từ</button>
+        <button class="tab-btn" onclick="switchMode('quiz')">🎮 Trắc Nghiệm</button>
+    </div>
+
+    <div id="learnArea" class="grid"></div>
+
+    <div id="quizArea" class="hidden">
+        <div class="quiz-box">
+            <div class="score-board">Điểm: <span id="scoreVal">0</span></div>
+            <div class="q-header">
+                <span id="qWord" class="q-word">...</span>
+                <button class="speak-btn" onclick="speakCurrentQuiz()">🔊</button>
+            </div>
+            <div class="options" id="qOptions"></div>
+            <div id="feedback" style="margin-top:15px; font-weight:bold; height:20px;"></div>
+            <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Tiếp theo ➜</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE: GLOBAL SUCCESS 6 (UNITS 1-12) ---
+    const db = {
+        "u1": { title: "Unit 1: My New School", words: [
+            {w:"activity", p:"/ækˈtɪvəti/", t:"n", m:"hoạt động"},
+            {w:"art", p:"/ɑːt/", t:"n", m:"nghệ thuật"},
+            {w:"boarding school", p:"/ˈbɔːdɪŋ skuːl/", t:"n", m:"trường nội trú"},
+            {w:"calculator", p:"/ˈkælkjuleɪtə/", t:"n", m:"máy tính"},
+            {w:"classmate", p:"/ˈklɑːsmeɪt/", t:"n", m:"bạn cùng lớp"},
+            {w:"compass", p:"/ˈkʌmpəs/", t:"n", m:"com-pa"},
+            {w:"favourite", p:"/ˈfeɪvərɪt/", t:"adj", m:"được yêu thích"},
+            {w:"help", p:"/help/", t:"n, v", m:"sự giúp đỡ, giúp đỡ"},
+            {w:"international", p:"/ˌɪntəˈnæʃnəl/", t:"adj", m:"quốc tế"},
+            {w:"interview", p:"/ˈɪntəvjuː/", t:"n, v", m:"cuộc phỏng vấn, phỏng vấn"},
+            {w:"knock", p:"/nɒk/", t:"v", m:"gõ (cửa)"},
+            {w:"remember", p:"/rɪˈmembə/", t:"v", m:"nhớ, ghi nhớ"},
+            {w:"share", p:"/ʃeə/", t:"v", m:"chia sẻ"},
+            {w:"smart", p:"/smɑːt/", t:"adj", m:"bảnh bao, gọn gàng"},
+            {w:"swimming pool", p:"/ˈswɪmɪŋ puːl/", t:"n", m:"bể bơi"}
+        ]},
+        "u2": { title: "Unit 2: My House", words: [
+            {w:"between", p:"/bɪˈtwiːn/", t:"pre", m:"ở giữa"},
+            {w:"chest of drawers", p:"/tʃest əv drɔːz/", t:"n", m:"tủ có ngăn kéo"},
+            {w:"cooker", p:"/ˈkʊkə/", t:"n", m:"bếp"},
+            {w:"country house", p:"/ˈkʌntri haʊs/", t:"n", m:"nhà ở vùng quê"},
+            {w:"crazy", p:"/ˈkreɪzi/", t:"adj", m:"kì lạ, lạ thường"},
+            {w:"cupboard", p:"/ˈkʌbəd/", t:"n", m:"tủ đựng bát đĩa / quần áo"},
+            {w:"department store", p:"/dɪˈpɑːtmənt stɔː/", t:"n", m:"cửa hàng bách hoá"},
+            {w:"dishwasher", p:"/ˈdɪʃwɒʃə/", t:"n", m:"máy rửa bát"},
+            {w:"flat", p:"/flæt/", t:"n", m:"căn hộ"},
+            {w:"furniture", p:"/ˈfɜːnɪtʃə/", t:"n", m:"đồ đạc trong nhà"},
+            {w:"hall", p:"/hɔːl/", t:"n", m:"sảnh"},
+            {w:"in front of", p:"/ɪn frʌnt əv/", t:"pre", m:"ở đằng trước, phía trước"},
+            {w:"next to", p:"/nekst tu/", t:"pre", m:"bên cạnh"},
+            {w:"shelf", p:"/ʃelf/", t:"n", m:"kệ, giá"},
+            {w:"sink", p:"/sɪŋk/", t:"n", m:"bồn rửa bát"},
+            {w:"strange", p:"/streɪndʒ/", t:"adj", m:"kì lạ"},
+            {w:"town house", p:"/taʊn haʊs/", t:"n", m:"nhà phố"},
+            {w:"wardrobe", p:"/ˈwɔːdrəʊb/", t:"n", m:"tủ đựng quần áo"}
+        ]},
+        "u3": { title: "Unit 3: My Friends", words: [
+            {w:"active", p:"/ˈæktɪv/", t:"adj", m:"hăng hái, năng động"},
+            {w:"appearance", p:"/əˈpɪərəns/", t:"n", m:"bề ngoài, ngoại hình"},
+            {w:"careful", p:"/ˈkeəfl/", t:"adj", m:"cẩn thận"},
+            {w:"caring", p:"/ˈkeərɪŋ/", t:"adj", m:"chu đáo, biết quan tâm"},
+            {w:"cheek", p:"/tʃiːk/", t:"n", m:"má"},
+            {w:"clever", p:"/ˈklevə/", t:"adj", m:"lanh lợi, thông minh"},
+            {w:"confident", p:"/ˈkɒnfɪdənt/", t:"adj", m:"tự tin"},
+            {w:"creative", p:"/kriˈeɪtɪv/", t:"adj", m:"sáng tạo"},
+            {w:"friendly", p:"/ˈfrendli/", t:"adj", m:"thân thiện"},
+            {w:"funny", p:"/ˈfʌni/", t:"adj", m:"ngộ nghĩnh, khôi hài"},
+            {w:"hard-working", p:"/ˌhɑːd ˈwɜːkɪŋ/", t:"adj", m:"chăm chỉ"},
+            {w:"kind", p:"/kaɪnd/", t:"adj", m:"tốt bụng"},
+            {w:"loving", p:"/ˈlʌvɪŋ/", t:"adj", m:"giàu tình yêu thương"},
+            {w:"personality", p:"/ˌpɜːsəˈnæləti/", t:"n", m:"tính cách"},
+            {w:"shoulder", p:"/ˈʃəʊldə/", t:"n", m:"vai"},
+            {w:"shy", p:"/ʃaɪ/", t:"adj", m:"xấu hổ"},
+            {w:"slim", p:"/slɪm/", t:"adj", m:"mảnh khảnh, thanh mảnh"}
+        ]},
+        "u4": { title: "Unit 4: My Neighbourhood", words: [
+            {w:"art gallery", p:"/ɑːt ˈgæləri/", t:"n", m:"phòng trưng bày nghệ thuật"},
+            {w:"busy", p:"/ˈbɪzi/", t:"adj", m:"nhộn nhịp, náo nhiệt"},
+            {w:"cathedral", p:"/kəˈθiːdrəl/", t:"n", m:"nhà thờ lớn"},
+            {w:"cross", p:"/krɒs/", t:"v", m:"đi ngang qua, vượt"},
+            {w:"dislike", p:"/dɪsˈlaɪk/", t:"v", m:"không thích, ghét"},
+            {w:"famous", p:"/ˈfeɪməs/", t:"adj", m:"nổi tiếng"},
+            {w:"faraway", p:"/ˈfɑːrəweɪ/", t:"adj", m:"xa xôi"},
+            {w:"finally", p:"/ˈfaɪnəli/", t:"adv", m:"cuối cùng"},
+            {w:"narrow", p:"/ˈnærəʊ/", t:"adj", m:"hẹp, chật hẹp"},
+            {w:"outdoor", p:"/ˈaʊtdɔː/", t:"adj", m:"ngoài trời"},
+            {w:"railway station", p:"/ˈreɪlweɪ steɪʃn/", t:"n", m:"ga tàu hoả"},
+            {w:"sandy", p:"/ˈsændi/", t:"adj", m:"có cát, phủ cát"},
+            {w:"square", p:"/skweə/", t:"n", m:"quảng trường"},
+            {w:"suburb", p:"/ˈsʌbɜːb/", t:"n", m:"khu vực ngoại ô"},
+            {w:"turning", p:"/ˈtɜːnɪŋ/", t:"n", m:"chỗ ngoặt, chỗ rẽ"},
+            {w:"workshop", p:"/ˈwɜːkʃɒp/", t:"n", m:"phân xưởng (sản xuất)"}
+        ]},
+        "u5": { title: "Unit 5: Natural Wonders", words: [
+            {w:"amazing", p:"/əˈmeɪzɪŋ/", t:"adj", m:"tuyệt vời"},
+            {w:"backpack", p:"/ˈbækpæk/", t:"n", m:"ba-lô"},
+            {w:"boat", p:"/bəʊt/", t:"n", m:"con thuyền"},
+            {w:"compass", p:"/ˈkʌmpəs/", t:"n", m:"la bàn"},
+            {w:"desert", p:"/ˈdezət/", t:"n", m:"sa mạc"},
+            {w:"island", p:"/ˈaɪlənd/", t:"n", m:"đảo, hòn đảo"},
+            {w:"join in", p:"/dʒɔɪn ɪn/", t:"v", m:"tham gia"},
+            {w:"landscape", p:"/ˈlændskeɪp/", t:"n", m:"phong cảnh"},
+            {w:"litter", p:"/ˈlɪtə/", t:"v", m:"vứt rác (bừa bãi)"},
+            {w:"man-made", p:"/ˌmæn ˈmeɪd/", t:"adj", m:"nhân tạo"},
+            {w:"mount", p:"/maʊnt/", t:"n", m:"núi, đồi, đỉnh"},
+            {w:"mountain range", p:"/ˈmaʊntən reɪndʒ/", t:"n", m:"dãy núi"},
+            {w:"natural wonder", p:"/ˈnætʃrəl ˈwʌndə/", t:"n", m:"kì quan thiên nhiên"},
+            {w:"plaster", p:"/ˈplɑːstə/", t:"n", m:"băng, gạc y tế"},
+            {w:"rock", p:"/rɒk/", t:"n", m:"tảng đá, phiến đá"},
+            {w:"show", p:"/ʃəʊ/", t:"n, v", m:"(sự) trình diễn"},
+            {w:"suncream", p:"/ˈsʌnkriːm/", t:"n", m:"kem chống nắng"},
+            {w:"waterfall", p:"/ˈwɔːtəfɔːl/", t:"n", m:"thác nước"}
+        ]},
+        "u6": { title: "Unit 6: Our Tet Holiday", words: [
+            {w:"behave", p:"/bɪˈheɪv/", t:"v", m:"đối xử, cư xử"},
+            {w:"celebrate", p:"/ˈselɪbreɪt/", t:"v", m:"kỉ niệm, tổ chức"},
+            {w:"cheer", p:"/tʃɪə/", t:"v", m:"chúc mừng"},
+            {w:"decorate", p:"/ˈdekəreɪt/", t:"v", m:"trang hoàng"},
+            {w:"family gathering", p:"/ˈfæməli ˈgæðərɪŋ/", t:"n", m:"sum họp gia đình"},
+            {w:"firework", p:"/ˈfaɪəwɜːk/", t:"n", m:"pháo hoa"},
+            {w:"fun", p:"/fʌn/", t:"n", m:"sự vui đùa, vui vẻ"},
+            {w:"luck", p:"/lʌk/", t:"n", m:"điều may mắn"},
+            {w:"lucky money", p:"/ˈlʌki ˈmʌni/", t:"n", m:"tiền lì xì"},
+            {w:"mochi rice cake", p:"/ˈməʊtʃi raɪs keɪk/", t:"n", m:"bánh gạo mochi"},
+            {w:"relative", p:"/ˈrelətɪv/", t:"n", m:"bà con (họ hàng)"},
+            {w:"strike", p:"/straɪk/", t:"v", m:"đánh, điểm (giờ)"},
+            {w:"temple", p:"/ˈtempl/", t:"n", m:"ngôi đền"},
+            {w:"throw", p:"/θrəʊ/", t:"v", m:"ném, vứt"},
+            {w:"welcome", p:"/ˈwelkəm/", t:"v", m:"chào đón"},
+            {w:"wish", p:"/wɪʃ/", t:"n, v", m:"điều ước, chúc"}
+        ]},
+        "u7": { title: "Unit 7: Television", words: [
+            {w:"animated film", p:"/ˈænɪmeɪtɪd fɪlm/", t:"n", m:"hoạt hình"},
+            {w:"cartoon", p:"/kɑːˈtuːn/", t:"n", m:"phim hoạt hình"},
+            {w:"channel", p:"/ˈtʃænl/", t:"n", m:"kênh (truyền hình)"},
+            {w:"character", p:"/ˈkærəktə/", t:"n", m:"nhân vật"},
+            {w:"clever", p:"/ˈklevə/", t:"adj", m:"khôn ngoan, thông minh"},
+            {w:"clip", p:"/klɪp/", t:"n", m:"đoạn phim ngắn"},
+            {w:"comedy", p:"/ˈkɒmədi/", t:"n", m:"phim hài"},
+            {w:"compete", p:"/kəmˈpiːt/", t:"v", m:"thi đấu"},
+            {w:"cute", p:"/kjuːt/", t:"adj", m:"xinh xắn"},
+            {w:"dolphin", p:"/ˈdɒlfɪn/", t:"n", m:"cá heo"},
+            {w:"educate", p:"/ˈedʒukeɪt/", t:"v", m:"giáo dục"},
+            {w:"educational", p:"/ˌedʒuˈkeɪʃənl/", t:"adj", m:"mang tính giáo dục"},
+            {w:"funny", p:"/ˈfʌni/", t:"adj", m:"buồn cười, ngộ nghĩnh"},
+            {w:"TV guide", p:"/gaɪd/", t:"n", m:"chương trình TV"},
+            {w:"live", p:"/laɪv/", t:"adj", m:"(truyền) trực tiếp"},
+            {w:"programme", p:"/ˈprəʊgræm/", t:"n", m:"chương trình (truyền hình)"},
+            {w:"talent show", p:"/ˈtælənt ʃəʊ/", t:"n", m:"cuộc thi tài năng trên truyền hình"},
+            {w:"viewer", p:"/ˈvjuːə/", t:"n", m:"người xem (TV)"}
+        ]},
+        "u8": { title: "Unit 8: Sports and Games", words: [
+            {w:"aerobics", p:"/eəˈrəʊbɪks/", t:"n", m:"thể dục nhịp điệu"},
+            {w:"career", p:"/kəˈrɪə/", t:"n", m:"nghề nghiệp, sự nghiệp"},
+            {w:"competition", p:"/ˌkɒmpəˈtɪʃn/", t:"n", m:"cuộc đua"},
+            {w:"congratulation", p:"/kənˌgrætʃəˈleɪʃn/", t:"n", m:"lời chúc mừng"},
+            {w:"equipment", p:"/ɪˈkwɪpmənt/", t:"n", m:"thiết bị, dụng cụ"},
+            {w:"fantastic", p:"/fænˈtæstɪk/", t:"adj", m:"tuyệt"},
+            {w:"fit", p:"/fɪt/", t:"adj", m:"mạnh khoẻ"},
+            {w:"goggles", p:"/ˈgɒglz/", t:"n", m:"kính bơi"},
+            {w:"gym", p:"/dʒɪm/", t:"n", m:"trung tâm thể dục thể thao"},
+            {w:"karate", p:"/kəˈrɑːti/", t:"n", m:"môn võ ka-ra-tê"},
+            {w:"last", p:"/lɑːst/", t:"v", m:"kéo dài"},
+            {w:"marathon", p:"/ˈmærəθən/", t:"n", m:"cuộc đua ma-ra-tông"},
+            {w:"racket", p:"/ˈrækɪt/", t:"n", m:"cái vợt (cầu lông...)"},
+            {w:"score", p:"/skɔː/", t:"v", m:"ghi bàn, ghi điểm"},
+            {w:"shoot", p:"/ʃuːt/", t:"v", m:"bắn, bắn súng"},
+            {w:"sporty", p:"/ˈspɔːti/", t:"adj", m:"khoẻ mạnh, dáng thể thao"},
+            {w:"take place", p:"/teɪk pleɪs/", t:"v", m:"diễn ra, được tổ chức"},
+            {w:"tournament", p:"/ˈtʊənəmənt/", t:"n", m:"giải đấu"}
+        ]},
+        "u9": { title: "Unit 9: Cities of the World", words: [
+            {w:"river bank", p:"/bæŋk/", t:"n", m:"bờ (sông)"},
+            {w:"crowded", p:"/ˈkraʊdɪd/", t:"adj", m:"đông đúc"},
+            {w:"floating market", p:"/ˈfləʊtɪŋ ˈmɑːkɪt/", t:"n", m:"chợ nổi"},
+            {w:"helpful", p:"/ˈhelpfl/", t:"adj", m:"sẵn sàng giúp đỡ"},
+            {w:"helmet", p:"/ˈhelmɪt/", t:"n", m:"mũ bảo hiểm"},
+            {w:"landmark", p:"/ˈlændmɑːk/", t:"n", m:"địa điểm/công trình thu hút du khách"},
+            {w:"city map", p:"/mæp/", t:"n", m:"bản đồ thành phố"},
+            {w:"palace", p:"/ˈpæləs/", t:"n", m:"cung điện"},
+            {w:"postcard", p:"/ˈpəʊstkɑːd/", t:"n", m:"bưu thiếp"},
+            {w:"rent", p:"/rent/", t:"v", m:"thuê"},
+            {w:"Royal Palace", p:"/ˈrɔɪəl ˈpæləs/", t:"n", m:"Cung điện Hoàng gia"},
+            {w:"shell", p:"/ʃel/", t:"n", m:"vỏ sò"},
+            {w:"stall", p:"/stɔːl/", t:"n", m:"gian hàng"},
+            {w:"street food", p:"/ˈstriːt fuːd/", t:"n", m:"đồ ăn bán ở đường phố"},
+            {w:"Times Square", p:"/taɪmz skweə/", t:"n", m:"Quảng trường Thời đại"},
+            {w:"tower", p:"/ˈtaʊə/", t:"n", m:"tháp"}
+        ]},
+        "u10": { title: "Unit 10: Our Houses in the Future", words: [
+            {w:"appliance", p:"/əˈplaɪəns/", t:"n", m:"thiết bị"},
+            {w:"cottage", p:"/ˈkɒtɪdʒ/", t:"n", m:"nhà tranh"},
+            {w:"dishwasher", p:"/ˈdɪʃwɒʃə/", t:"n", m:"máy rửa bát"},
+            {w:"dry", p:"/draɪ/", t:"v", m:"làm khô, sấy khô"},
+            {w:"electric cooker", p:"/ˈkʊkə/", t:"n", m:"bếp điện"},
+            {w:"helicopter", p:"/ˈhelɪkɒptə/", t:"n", m:"máy bay lên thẳng"},
+            {w:"hi-tech", p:"/haɪ tek/", t:"adj", m:"công nghệ cao"},
+            {w:"housework", p:"/ˈhaʊswɜːk/", t:"n", m:"công việc nhà"},
+            {w:"location", p:"/ləʊˈkeɪʃn/", t:"n", m:"địa điểm"},
+            {w:"look after", p:"/lʊk ˈɑːftə/", t:"v", m:"trông nom, chăm sóc"},
+            {w:"ocean", p:"/ˈəʊʃn/", t:"n", m:"đại dương"},
+            {w:"outside", p:"/aʊtˈsaɪd/", t:"adv", m:"ngoài"},
+            {w:"solar energy", p:"/ˌsəʊlə ˈenədʒi/", t:"n", m:"năng lượng mặt trời"},
+            {w:"space", p:"/speɪs/", t:"n", m:"không gian vũ trụ"},
+            {w:"super", p:"/ˈsuːpə/", t:"adj", m:"siêu đẳng"},
+            {w:"type", p:"/taɪp/", t:"n", m:"kiểu, loại"},
+            {w:"UFO", p:"/ˌjuːefˈəʊ/", t:"n", m:"vật thể bay không xác định"},
+            {w:"washing machine", p:"/ˈwɒʃɪŋ məˈʃiːn/", t:"n", m:"máy giặt"},
+            {w:"wireless", p:"/ˈwaɪələs/", t:"adj", m:"không dây"}
+        ]},
+        "u11": { title: "Unit 11: Our Greener World", words: [
+            {w:"be in need", p:"/bi ɪn niːd/", t:"exp", m:"cần"},
+            {w:"charity", p:"/ˈtʃærəti/", t:"n", m:"từ thiện"},
+            {w:"container", p:"/kənˈteɪnə/", t:"n", m:"đồ đựng"},
+            {w:"do a survey", p:"/du ə ˈsɜːveɪ/", t:"v", m:"thực hiện khảo sát"},
+            {w:"environment", p:"/ɪnˈvaɪrənmənt/", t:"n", m:"môi trường"},
+            {w:"exchange", p:"/ɪksˈtʃeɪndʒ/", t:"v", m:"trao đổi"},
+            {w:"fair", p:"/feə/", t:"n", m:"hội chợ"},
+            {w:"go green", p:"/gəʊ griːn/", t:"v", m:"sống xanh (thân thiện môi trường)"},
+            {w:"instead of", p:"/ɪnˈsted əv/", t:"pre", m:"thay cho"},
+            {w:"pick up", p:"/pɪk ʌp/", t:"v", m:"nhặt (rác), đón"},
+            {w:"president", p:"/ˈprezɪdənt/", t:"n", m:"chủ tịch"},
+            {w:"recycle", p:"/ˌriːˈsaɪkl/", t:"v", m:"tái chế"},
+            {w:"recycling bin", p:"/ˌriːˈsaɪklɪŋ bɪn/", t:"n", m:"thùng đựng rác tái chế"},
+            {w:"reduce", p:"/rɪˈdjuːs/", t:"v", m:"giảm"},
+            {w:"reuse", p:"/ˌriːˈjuːz/", t:"v", m:"tái sử dụng"},
+            {w:"reusable", p:"/ˌriːˈjuːzəbl/", t:"adj", m:"có thể dùng lại"},
+            {w:"rubbish", p:"/ˈrʌbɪʃ/", t:"n", m:"rác"},
+            {w:"tip", p:"/tɪp/", t:"n", m:"mẹo, cách"},
+            {w:"wrap", p:"/ræp/", t:"v", m:"gói, bọc"}
+        ]},
+        "u12": { title: "Unit 12: Robots", words: [
+            {w:"age", p:"/eɪdʒ/", t:"n", m:"độ tuổi"},
+            {w:"broken", p:"/ˈbrəʊkən/", t:"adj", m:"bị hỏng, bị vỡ"},
+            {w:"choice", p:"/tʃɔɪs/", t:"n", m:"sự lựa chọn"},
+            {w:"do the dishes", p:"/du ðə ˈdɪʃɪz/", t:"v", m:"rửa bát, đĩa"},
+            {w:"do the washing", p:"/du ðə ˈwɒʃɪŋ/", t:"v", m:"giặt giũ quần áo"},
+            {w:"feelings", p:"/ˈfiːlɪŋz/", t:"n", m:"cảm xúc, tình cảm"},
+            {w:"guard", p:"/gɑːd/", t:"v, n", m:"bảo vệ, người canh gác"},
+            {w:"height", p:"/haɪt/", t:"n", m:"chiều cao"},
+            {w:"iron", p:"/ˈaɪən/", t:"v", m:"là, ủi (quần áo)"},
+            {w:"pick", p:"/pɪk/", t:"v", m:"hái, thu hoạch (hoa, quả...)"},
+            {w:"planet", p:"/ˈplænɪt/", t:"n", m:"hành tinh"},
+            {w:"price", p:"/praɪs/", t:"n", m:"giá, số tiền mua hoặc bán"},
+            {w:"put away", p:"/pʊt əˈweɪ/", t:"v", m:"cất, dọn"},
+            {w:"repair", p:"/rɪˈpeə/", t:"v", m:"sửa chữa"},
+            {w:"robot", p:"/ˈrəʊbɒt/", t:"n", m:"người máy"},
+            {w:"space station", p:"/speɪs ˈsteɪʃn/", t:"n", m:"trạm vũ trụ"},
+            {w:"useful", p:"/ˈjuːsfl/", t:"adj", m:"hữu ích"},
+            {w:"water", p:"/ˈwɔːtə/", t:"v", m:"tưới nước"},
+            {w:"weight", p:"/weɪt/", t:"n", m:"trọng lượng"}
+        ]}
+    };
+
+    // --- GAME LOGIC ---
+    let currentUnit = "u1";
+    let score = 0;
+    let quizData = [];
+    let qIndex = 0;
+
+    window.onload = () => {
+        initSelect();
+        loadUnit();
+    };
+
+    function initSelect() {
+        const sel = document.getElementById('unitSelect');
+        sel.innerHTML = "";
+        for (const [key, val] of Object.entries(db)) {
+            let opt = document.createElement("option");
+            opt.value = key;
+            opt.text = val.title;
+            sel.appendChild(opt);
+        }
+    }
+
+    function loadUnit() {
+        currentUnit = document.getElementById('unitSelect').value;
+        score = 0;
+        document.getElementById('scoreVal').innerText = 0;
+        switchMode('learn');
+        renderFlashcards();
+    }
+
+    function switchMode(mode) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        if (mode === 'learn') {
+            document.getElementById('learnArea').classList.remove('hidden');
+            document.getElementById('quizArea').classList.add('hidden');
+        } else {
+            document.getElementById('learnArea').classList.add('hidden');
+            document.getElementById('quizArea').classList.remove('hidden');
+            startQuiz();
+        }
+    }
+
+    // FLASHCARD
+    function renderFlashcards() {
+        const container = document.getElementById('learnArea');
+        container.innerHTML = "";
+        const words = db[currentUnit].words;
+        
+        words.forEach(item => {
+            let card = document.createElement('div');
+            card.className = "card";
+            card.innerHTML = `
+                <div class="card-inner">
+                    <div class="front">
+                        <div class="word">${item.w}</div>
+                        <div class="ipa">${item.p}</div>
+                        <div class="type">${item.t}</div>
+                        <button class="speak-btn" onclick="speakWord('${item.w.replace(/'/g, "\\'")}', event)">🔊</button>
+                        <div style="font-size:12px; margin-top:10px; color:#bbb;">(Chạm để lật)</div>
+                    </div>
+                    <div class="back">
+                        <div class="meaning">${item.m}</div>
+                    </div>
+                </div>
+            `;
+            card.onclick = () => card.classList.toggle('flipped');
+            container.appendChild(card);
+        });
+    }
+
+    // QUIZ
+    function startQuiz() {
+        qIndex = 0;
+        score = 0;
+        document.getElementById('scoreVal').innerText = "0";
+        document.getElementById('nextBtn').style.display = 'none';
+        document.getElementById('feedback').innerText = "";
+        
+        quizData = [...db[currentUnit].words].sort(() => 0.5 - Math.random());
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if (qIndex >= quizData.length) {
+            document.querySelector('.quiz-box').innerHTML = `
+                <h2 style="color:var(--primary)">🏆 Hoàn thành!</h2>
+                <p>Bạn đạt <b>${score} / ${quizData.length * 10}</b> điểm</p>
+                <button class="next-btn" style="display:inline-block" onclick="location.reload()">Chọn bài khác</button>
+            `;
+            return;
+        }
+
+        const item = quizData[qIndex];
+        document.getElementById('qWord').innerText = item.w;
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('nextBtn').style.display = 'none';
+
+        const correct = item.m;
+        let options = [correct];
+        
+        let otherWords = db[currentUnit].words.filter(w => w.w !== item.w);
+        if (otherWords.length < 3) otherWords = otherWords.concat(db["u1"].words);
+        
+        let wrongs = otherWords.sort(() => 0.5 - Math.random()).slice(0, 3);
+        wrongs.forEach(w => options.push(w.m));
+        options.sort(() => 0.5 - Math.random());
+
+        const optContainer = document.getElementById('qOptions');
+        optContainer.innerHTML = "";
+        options.forEach(opt => {
+            let btn = document.createElement('div');
+            btn.className = 'opt';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(btn, opt, correct);
+            optContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(btn, selected, correct) {
+        const allOpts = document.querySelectorAll('.opt');
+        allOpts.forEach(o => o.style.pointerEvents = 'none');
+
+        if (selected === correct) {
+            btn.classList.add('correct');
+            document.getElementById('feedback').innerText = "Chính xác! 🎉";
+            document.getElementById('feedback').style.color = "green";
+            score += 10;
+        } else {
+            btn.classList.add('wrong');
+            document.getElementById('feedback').innerText = `Sai rồi! Đáp án: ${correct}`;
+            document.getElementById('feedback').style.color = "red";
+            allOpts.forEach(o => {
+                if (o.innerText === correct) o.classList.add('correct');
+            });
+        }
+        document.getElementById('scoreVal').innerText = score;
+        document.getElementById('nextBtn').style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        qIndex++;
+        showQuestion();
+    }
+
+    // AUDIO
+    function speakWord(text, e) {
+        if(e) e.stopPropagation(); 
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function speakCurrentQuiz() {
+        const text = document.getElementById('qWord').innerText;
+        speakWord(text);
+    }
+
+</script>
+
+</body>
+</html>
